@@ -1,0 +1,72 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: simplejson/simplejson
+- Local repo: /tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo  (read & edit files here)
+- Docker container: bugbash-c390600c  (test here, repo mounted at /repo)
+
+## Problem Statement
+## TypeError when using custom boolean-like objects for strict mode after upgrading to latest
+
+Hi, I just upgraded simplejson to the latest version and I'm getting a TypeError that I didn't get before.
+
+In my application I have a configuration system that wraps boolean settings in a custom class (for logging/auditing purposes). This class behaves like a boolean — it has `__bool__` defined and works in if-statements and everything. I've been passing instances of this class as the `strict` parameter when decoding JSON for months without any issue.
+
+After upgrading today, every call that parses a JSON string with this custom strict setting blows up with:
+
+```
+TypeError: 'ConfigBool' object cannot be interpreted as an integer
+```
+
+It happens as soon as it tries to parse any JSON string value. Objects and arrays with no string values still work. But the moment there's a quoted string in the JSON, boom — TypeError.
+
+Here's roughly what I'm doing:
+
+```python
+import simplejson as json
+
+class ConfigBool:
+    def __bool__(self):
+        return True
+
+strict_setting = ConfigBool()
+decoder = json.JSONDecoder(strict=strict_setting)
+result = decoder.decode('{"key": "value"}')  # TypeError!
+```
+
+Passing `strict=True` or `strict=False` directly still works fine. It's only when I pass my custom object that it breaks.
+
+I'm on Python 3.11.4, Linux. I'm wondering if maybe something changed in how the strict parameter is validated internally? Or maybe there's a new type check that's more strict (no pun intended) about what types it accepts?
+
+This is blocking our deployment pipeline since the config wrapper is used throughout our codebase. Rolling back to the previous version works as a workaround but I'd rather not stay on an old version.
+
+Is this an intentional change? The docs say strict is a boolean but passing truthy/falsy objects always worked before.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-c390600c bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-c390600c bash -c "cd /repo && python3 -m pytest simplejson/tests/test_speedups.py::TestDecode::test_bad_bool_args -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-c390600c bash -c "cd /repo && python3 -m pytest simplejson/tests/test_speedups.py::TestDecode::test_bad_bool_args -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.

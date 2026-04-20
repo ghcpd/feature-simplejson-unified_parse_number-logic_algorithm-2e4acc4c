@@ -1,0 +1,1222 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `70e5feda-9e41-4dbe-8ddb-f8b7f2b33213`  
+> - **Started:** 4/20/2026, 7:29:38 AM  
+> - **Duration:** 2m 15s  
+> - **Exported:** 4/20/2026, 7:31:54 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_9ce75611.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 8s</sub>
+
+### 💬 Copilot
+
+I'll read the task instructions first, then inspect the relevant code and make the requested change end to end.
+
+---
+
+<sub>⏱️ 8s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_9ce75611.txt.**
+
+/tmp/prompt_9ce75611.txt
+
+<details>
+<summary>73 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: simplejson/simplejson
+7. - Local repo: /tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo  (read & edit files here)
+8. - Docker container: bugbash-c390600c  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. ## TypeError when using custom boolean-like objects for strict mode after upgrading to latest
+12. 
+13. Hi, I just upgraded simplejson to the latest version and I'm getting a TypeError that I didn't get before.
+14. 
+15. In my application I have a configuration system that wraps boolean settings in a custom class (for logging/auditing purposes). This class behaves like a boolean — it has `__bool__` defined and works in if-statements and everything. I've been passing instances of this class as the `strict` parameter when decoding JSON for months without any issue.
+16. 
+17. After upgrading today, every call that parses a JSON string with this custom strict setting blows up with:
+18. 
+19. ```
+20. TypeError: 'ConfigBool' object cannot be interpreted as an integer
+21. ```
+22. 
+23. It happens as soon as it tries to parse any JSON string value. Objects and arrays with no string values still work. But the moment there's a quoted string in the JSON, boom — TypeError.
+24. 
+25. Here's roughly what I'm doing:
+26. 
+27. ```python
+28. import simplejson as json
+29. 
+30. class ConfigBool:
+31.     def __bool__(self):
+32.         return True
+33. 
+34. strict_setting = ConfigBool()
+35. decoder = json.JSONDecoder(strict=strict_setting)
+36. result = decoder.decode('{"key": "value"}')  # TypeError!
+37. ```
+38. 
+39. Passing `strict=True` or `strict=False` directly still works fine. It's only when I pass my custom object that it breaks.
+40. 
+41. I'm on Python 3.11.4, Linux. I'm wondering if maybe something changed in how the strict parameter is validated internally? Or maybe there's a new type check that's more strict (no pun intended) about what types it accepts?
+42. 
+43. This is blocking our deployment pipeline since the config wrapper is used throughout our codebase. Rolling back to the previous version works as a workaround but I'd rather not stay on an old version.
+44. 
+45. Is this an intentional change? The docs say strict is a boolean but passing truthy/falsy objects always worked before.
+46. 
+47. ## Setup (if needed)
+48. ```bash
+49. docker exec bugbash-c390600c bash -c "cd /repo && pip install -e ."
+50. ```
+51. 
+52. ## Testing
+53. Files are bind-mounted — edits in /tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo are immediately visible
+54. in the container. No sync step is needed.
+55. ```bash
+56. docker exec bugbash-c390600c bash -c "cd /repo && python3 -m pytest simplejson/tests/test_speedups.py::TestDecode::test_bad_bool_args -xvs"
+57. ```
+58. 
+59. ## Workflow
+60. 1. **Explore**: Read and explore the source code at /tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo.
+61.    Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+62. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+63. 3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo.
+64. 4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+65.    docker exec bugbash-c390600c bash -c "cd /repo && python3 -m pytest simplejson/tests/test_speedups.py::TestDecode::test_bad_bool_args -xvs"
+66. 5. **Iterate** until all tests pass.
+67. 6. **Final Patch**: Run `cd /tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo && git diff` to output the final patch.
+68. 
+69. IMPORTANT:
+70. - Only modify files necessary to fix the bug.
+71. - Do NOT refactor or change unrelated code.
+72. - Ensure ALL existing tests still pass.
+73.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 23s</sub>
+
+### 💬 Copilot
+
+I found the failure shape in the task brief. Next I'm tracing where `strict` flows into string parsing so I can patch the type handling at the source.
+
+---
+
+<sub>⏱️ 23s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "strict",
+  "path": "/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson",
+  "output_mode": "content",
+  "glob": "*.py",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+<details>
+<summary>14 lines</summary>
+
+```
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/scanner.py:27:    strict = context.strict
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/scanner.py:45:            return parse_string(string, idx + 1, encoding, strict)
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/scanner.py:47:            return parse_object((string, idx + 1), encoding, strict,
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/decoder.py:68:def py_scanstring(s, end, encoding=None, strict=True,
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/decoder.py:75:    on attempt to decode an invalid string. If strict is False then literal
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/decoder.py:103:            if strict:
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/decoder.py:148:def JSONObject(state, encoding, strict, scan_once, object_hook,
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/decoder.py:180:        key, end = scanstring(s, end, encoding, strict)
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/decoder.py:324:            parse_int=None, parse_constant=None, strict=True,
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/decoder.py:374:        *strict* controls the parser's behavior when it encounters an
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/decoder.py:394:        self.strict = strict
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/tests/test_bitsize_int_as_string.py:109:            # Values strictly inside [-2**n + 1, 2**n - 1] stay as ints
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/tests/test_speedups.py:25:            decoder.JSONDecoder(strict=BadBool()).decode(value)
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/tests/test_speedups.py:223:                decoder.JSONDecoder(strict=BadBool()).decode('{}')
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 23s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "strict",
+  "path": "/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson",
+  "output_mode": "content",
+  "glob": "*.c",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+<details>
+<summary>27 lines</summary>
+
+```
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:237:    PyObject *strict_bool;
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:238:    int strict;
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:252: * plain int/bool types (`strict`) don't participate in GC and are
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:257:    X(strict_bool)                    \
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:268:    {"strict", Py_T_OBJECT_EX, offsetof(PyScannerObject, strict_bool), READONLY, "strict"},
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:377:               const char *encoding, int strict, Py_ssize_t *next_end_ptr);
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:383:                   int strict, Py_ssize_t *next_end_ptr);
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:978:            uni = PyUnicode_DecodeUTF8(input_str, input_chars, "strict");
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:1256:               const char *encoding, int strict, Py_ssize_t *next_end_ptr)
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:1261:    if strict is zero then literal control characters are allowed
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:1293:            else if (strict && c <= 0x1f) {
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:1465:                   int strict, Py_ssize_t *next_end_ptr)
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:1497:            else if (strict && c <= 0x1f) {
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:1649:                   int strict, Py_ssize_t *next_end_ptr)
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:1653:    if strict is zero then literal control characters are allowed
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:1684:            else if (strict && c <= 0x1f) {
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:1834:    "scanstring(basestring, end, encoding, strict=True) -> (str, end)\n"
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:1839:    "on attempt to decode an invalid string. If strict is False then literal\n"
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:1854:    int strict = 1;
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:1855:    if (!PyArg_ParseTuple(args, "On|zi:scanstring", &pystr, &end, &encoding, &strict)) {
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:1865:                                  strict, &next_end);
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:1872:                              encoding, strict, &next_end);
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2240:    scanstring_unicode(state, pystr, (pos), s->strict, (nextp))
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2263:                   PyString_AS_STRING(s->encoding), s->strict, (nextp))
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2396:    LOAD_ATTR(strict_bool, "strict");
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2397:    s->strict = PyObject_IsTrue(s->strict_bool);
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2398:    if (s->strict < 0)
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 23s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "strict",
+  "path": "/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson",
+  "output_mode": "content",
+  "glob": "*.h",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+```
+No matches found.
+```
+
+
+---
+
+<sub>⏱️ 34s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/decoder.py.**
+
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/decoder.py (lines 1-180)
+
+<details>
+<summary>180 lines</summary>
+
+```
+1. """Implementation of JSONDecoder
+2. """
+3. from __future__ import absolute_import
+4. import re
+5. import sys
+6. from .compat import PY3, unichr
+7. from .scanner import make_scanner, JSONDecodeError
+8. 
+9. 
+10. def _import_c_scanstring():
+11.     try:
+12.         from ._speedups import scanstring
+13.         return scanstring
+14.     except ImportError:
+15.         return None
+16. c_scanstring = _import_c_scanstring()
+17. 
+18. # NOTE (3.1.0): JSONDecodeError may still be imported from this module for
+19. # compatibility, but it was never in the __all__
+20. __all__ = ['JSONDecoder']
+21. 
+22. FLAGS = re.VERBOSE | re.MULTILINE | re.DOTALL
+23. 
+24. def _floatconstants():
+25.     return float('nan'), float('inf'), float('-inf')
+26. 
+27. NaN, PosInf, NegInf = _floatconstants()
+28. 
+29. _CONSTANTS = {
+30.     '-Infinity': NegInf,
+31.     'Infinity': PosInf,
+32.     'NaN': NaN,
+33. }
+34. 
+35. STRINGCHUNK = re.compile(r'(.*?)(["\\\x00-\x1f])', FLAGS)
+36. BACKSLASH = {
+37.     '"': u'"', '\\': u'\\', '/': u'/',
+38.     'b': u'\b', 'f': u'\f', 'n': u'\n', 'r': u'\r', 't': u'\t',
+39. }
+40. 
+41. DEFAULT_ENCODING = "utf-8"
+42. 
+43. if hasattr(sys, 'get_int_max_str_digits'):
+44.     bounded_int = int
+45. else:
+46.     def bounded_int(s, INT_MAX_STR_DIGITS=4300):
+47.         """Backport of the integer string length conversion limitation
+48. 
+49.         https://docs.python.org/3/library/stdtypes.html#int-max-str-digits
+50.         """
+51.         if len(s) > INT_MAX_STR_DIGITS:
+52.             raise ValueError("Exceeds the limit (%s) for integer string conversion: value has %s digits" % (INT_MAX_STR_DIGITS, len(s)))
+53.         return int(s)
+54. 
+55. 
+56. def scan_four_digit_hex(s, end, _m=re.compile(r'^[0-9a-fA-F]{4}$').match):
+57.     """Scan a four digit hex number from s[end:end + 4]
+58.     """
+59.     msg = "Invalid \\uXXXX escape sequence"
+60.     esc = s[end:end + 4]
+61.     if not _m(esc):
+62.         raise JSONDecodeError(msg, s, end - 2)
+63.     try:
+64.         return int(esc, 16), end + 4
+65.     except ValueError:
+66.         raise JSONDecodeError(msg, s, end - 2)
+67. 
+68. def py_scanstring(s, end, encoding=None, strict=True,
+69.         _b=BACKSLASH, _m=STRINGCHUNK.match, _join=u''.join,
+70.         _PY3=PY3, _maxunicode=sys.maxunicode,
+71.         _scan_four_digit_hex=scan_four_digit_hex):
+72.     """Scan the string s for a JSON string. End is the index of the
+73.     character in s after the quote that started the JSON string.
+74.     Unescapes all valid JSON string escape sequences and raises ValueError
+75.     on attempt to decode an invalid string. If strict is False then literal
+76.     control characters are allowed in the string.
+77. 
+78.     Returns a tuple of the decoded string and the index of the character in s
+79.     after the end quote."""
+80.     if encoding is None:
+81.         encoding = DEFAULT_ENCODING
+82.     chunks = []
+83.     _append = chunks.append
+84.     begin = end - 1
+85.     while 1:
+86.         chunk = _m(s, end)
+87.         if chunk is None:
+88.             raise JSONDecodeError(
+89.                 "Unterminated string starting at", s, begin)
+90.         prev_end = end
+91.         end = chunk.end()
+92.         content, terminator = chunk.groups()
+93.         # Content is contains zero or more unescaped string characters
+94.         if content:
+95.             if not _PY3 and not isinstance(content, unicode):
+96.                 content = unicode(content, encoding)
+97.             _append(content)
+98.         # Terminator is the end of string, a literal control character,
+99.         # or a backslash denoting that an escape sequence follows
+100.         if terminator == '"':
+101.             break
+102.         elif terminator != '\\':
+103.             if strict:
+104.                 msg = "Invalid control character %r at"
+105.                 raise JSONDecodeError(msg, s, prev_end)
+106.             else:
+107.                 _append(terminator)
+108.                 continue
+109.         try:
+110.             esc = s[end]
+111.         except IndexError:
+112.             raise JSONDecodeError(
+113.                 "Unterminated string starting at", s, begin)
+114.         # If not a unicode escape sequence, must be in the lookup table
+115.         if esc != 'u':
+116.             try:
+117.                 char = _b[esc]
+118.             except KeyError:
+119.                 msg = "Invalid \\X escape sequence %r"
+120.                 raise JSONDecodeError(msg, s, end)
+121.             end += 1
+122.         else:
+123.             # Unicode escape sequence
+124.             uni, end = _scan_four_digit_hex(s, end + 1)
+125.             # Check for surrogate pair on UCS-4 systems
+126.             # Note that this will join high/low surrogate pairs
+127.             # but will also pass unpaired surrogates through
+128.             if (_maxunicode > 65535 and
+129.                 uni & 0xfc00 == 0xd800 and
+130.                 s[end:end + 2] == '\\u'):
+131.                 uni2, end2 = _scan_four_digit_hex(s, end + 2)
+132.                 if uni2 & 0xfc00 == 0xdc00:
+133.                     uni = 0x10000 + (((uni - 0xd800) << 10) |
+134.                                         (uni2 - 0xdc00))
+135.                     end = end2
+136.             char = unichr(uni)
+137.         # Append the unescaped character
+138.         _append(char)
+139.     return _join(chunks), end
+140. 
+141. 
+142. # Use speedup if available
+143. scanstring = c_scanstring or py_scanstring
+144. 
+145. WHITESPACE = re.compile(r'[ \t\n\r]*', FLAGS)
+146. WHITESPACE_STR = ' \t\n\r'
+147. 
+148. def JSONObject(state, encoding, strict, scan_once, object_hook,
+149.         object_pairs_hook, memo=None,
+150.         _w=WHITESPACE.match, _ws=WHITESPACE_STR):
+151.     (s, end) = state
+152.     # Backwards compatibility
+153.     if memo is None:
+154.         memo = {}
+155.     memo_get = memo.setdefault
+156.     pairs = []
+157.     # Use a slice to prevent IndexError from being raised, the following
+158.     # check will raise a more specific ValueError if the string is empty
+159.     nextchar = s[end:end + 1]
+160.     # Normally we expect nextchar == '"'
+161.     if nextchar != '"':
+162.         if nextchar in _ws:
+163.             end = _w(s, end).end()
+164.             nextchar = s[end:end + 1]
+165.         # Trivial empty object
+166.         if nextchar == '}':
+167.             if object_pairs_hook is not None:
+168.                 result = object_pairs_hook(pairs)
+169.                 return result, end + 1
+170.             pairs = {}
+171.             if object_hook is not None:
+172.                 pairs = object_hook(pairs)
+173.             return pairs, end + 1
+174.         elif nextchar != '"':
+175.             raise JSONDecodeError(
+176.                 "Expecting property name enclosed in double quotes or '}'",
+177.                 s, end)
+178.     end += 1
+179.     while True:
+180.         key, end = scanstring(s, end, encoding, strict)
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 34s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/decoder.py.**
+
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/decoder.py (lines 320-430)
+
+<details>
+<summary>111 lines</summary>
+
+```
+320. 
+321.     """
+322. 
+323.     def __init__(self, encoding=None, object_hook=None, parse_float=None,
+324.             parse_int=None, parse_constant=None, strict=True,
+325.             object_pairs_hook=None, allow_nan=False,
+326.             array_hook=None, parse_number=None):
+327.         """
+328.         *encoding* determines the encoding used to interpret any
+329.         :class:`str` objects decoded by this instance (``'utf-8'`` by
+330.         default).  It has no effect when decoding :class:`unicode` objects.
+331. 
+332.         Note that currently only encodings that are a superset of ASCII work,
+333.         strings of other encodings should be passed in as :class:`unicode`.
+334. 
+335.         *object_hook*, if specified, will be called with the result of every
+336.         JSON object decoded and its return value will be used in place of the
+337.         given :class:`dict`.  This can be used to provide custom
+338.         deserializations (e.g. to support JSON-RPC class hinting).
+339. 
+340.         *object_pairs_hook* is an optional function that will be called with
+341.         the result of any object literal decode with an ordered list of pairs.
+342.         The return value of *object_pairs_hook* will be used instead of the
+343.         :class:`dict`.  This feature can be used to implement custom decoders
+344.         that rely on the order that the key and value pairs are decoded (for
+345.         example, :func:`collections.OrderedDict` will remember the order of
+346.         insertion). If *object_hook* is also defined, the *object_pairs_hook*
+347.         takes priority.
+348. 
+349.         *parse_float*, if specified, will be called with the string of every
+350.         JSON float to be decoded.  By default, this is equivalent to
+351.         ``float(num_str)``. This can be used to use another datatype or parser
+352.         for JSON floats (e.g. :class:`decimal.Decimal`).
+353. 
+354.         *parse_int*, if specified, will be called with the string of every
+355.         JSON int to be decoded.  By default, this is equivalent to
+356.         ``int(num_str)``.  This can be used to use another datatype or parser
+357.         for JSON integers (e.g. :class:`float`).
+358. 
+359.         *allow_nan*, if True (default false), will allow the parser to
+360.         accept the non-standard floats ``NaN``, ``Infinity``, and ``-Infinity``.
+361. 
+362.         *parse_constant*, if specified, will be
+363.         called with one of the following strings: ``'-Infinity'``,
+364.         ``'Infinity'``, ``'NaN'``. It is not recommended to use this feature,
+365.         as it is rare to parse non-compliant JSON containing these values.
+366. 
+367.         *parse_number*, if specified, will be called with the string of every
+368.         JSON number and a boolean indicating whether the number has a
+369.         fractional component (``True`` for floats, ``False`` for integers).
+370.         This provides a unified callback for all number parsing, replacing
+371.         the separate *parse_float* and *parse_int* callbacks. Cannot be
+372.         used together with *parse_float* or *parse_int*.
+373. 
+374.         *strict* controls the parser's behavior when it encounters an
+375.         invalid control character in a string. The default setting of
+376.         ``True`` means that unescaped control characters are parse errors, if
+377.         ``False`` then control characters will be allowed in strings.
+378. 
+379.         """
+380.         if parse_number is not None and (parse_float is not None or parse_int is not None):
+381.             raise TypeError(
+382.                 "parse_number cannot be used together with "
+383.                 "parse_float or parse_int"
+384.             )
+385.         if encoding is None:
+386.             encoding = DEFAULT_ENCODING
+387.         self.encoding = encoding
+388.         self.object_hook = object_hook
+389.         self.object_pairs_hook = object_pairs_hook
+390.         self.parse_float = parse_float or float
+391.         self.parse_int = parse_int or bounded_int
+392.         self.parse_constant = parse_constant or (allow_nan and _CONSTANTS.__getitem__ or None)
+393.         self.parse_number = parse_number
+394.         self.strict = strict
+395.         self.array_hook = array_hook
+396.         self.parse_object = JSONObject
+397.         self.parse_array = JSONArray
+398.         self.parse_string = scanstring
+399.         self.memo = {}
+400.         self.scan_once = make_scanner(self)
+401. 
+402.     def decode(self, s, _w=WHITESPACE.match, _PY3=PY3):
+403.         """Return the Python representation of ``s`` (a ``str`` or ``unicode``
+404.         instance containing a JSON document)
+405. 
+406.         """
+407.         if _PY3 and isinstance(s, bytes):
+408.             s = str(s, self.encoding)
+409.         obj, end = self.raw_decode(s)
+410.         end = _w(s, end).end()
+411.         if end != len(s):
+412.             raise JSONDecodeError("Extra data", s, end, len(s))
+413.         return obj
+414. 
+415.     def raw_decode(self, s, idx=0, _w=WHITESPACE.match, _PY3=PY3):
+416.         """Decode a JSON document from ``s`` (a ``str`` or ``unicode``
+417.         beginning with a JSON document) and return a 2-tuple of the Python
+418.         representation and the index in ``s`` where the document ended.
+419.         Optionally, ``idx`` can be used to specify an offset in ``s`` where
+420.         the JSON document begins.
+421. 
+422.         This can be used to decode a JSON document from a string that may
+423.         have extraneous data at the end.
+424. 
+425.         """
+426.         if idx < 0:
+427.             # Ensure that raw_decode bails on negative indexes, the regex
+428.             # would otherwise mask this behavior. #98
+429.             raise JSONDecodeError('Expecting value', s, idx)
+430.         if _PY3 and not isinstance(s, str):
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 34s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/scanner.py.**
+
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/scanner.py (lines 1-120)
+
+<details>
+<summary>104 lines</summary>
+
+```
+1. """JSON token scanner
+2. """
+3. import re
+4. from .errors import JSONDecodeError
+5. 
+6. def _import_c_make_scanner():
+7.     try:
+8.         from ._speedups import make_scanner
+9.         return make_scanner
+10.     except ImportError:
+11.         return None
+12. c_make_scanner = _import_c_make_scanner()
+13. 
+14. __all__ = ['make_scanner', 'JSONDecodeError']
+15. 
+16. NUMBER_RE = re.compile(
+17.     r'(-?(?:0|[1-9][0-9]*))(\.[0-9]+)?([eE][-+]?[0-9]+)?',
+18.     (re.VERBOSE | re.MULTILINE | re.DOTALL))
+19. 
+20. 
+21. def py_make_scanner(context):
+22.     parse_object = context.parse_object
+23.     parse_array = context.parse_array
+24.     parse_string = context.parse_string
+25.     match_number = NUMBER_RE.match
+26.     encoding = context.encoding
+27.     strict = context.strict
+28.     parse_float = context.parse_float
+29.     parse_int = context.parse_int
+30.     parse_constant = context.parse_constant
+31.     parse_number = context.parse_number
+32.     object_hook = context.object_hook
+33.     object_pairs_hook = context.object_pairs_hook
+34.     array_hook = context.array_hook
+35.     memo = context.memo
+36. 
+37.     def _scan_once(string, idx):
+38.         errmsg = 'Expecting value'
+39.         try:
+40.             nextchar = string[idx]
+41.         except IndexError:
+42.             raise JSONDecodeError(errmsg, string, idx)
+43. 
+44.         if nextchar == '"':
+45.             return parse_string(string, idx + 1, encoding, strict)
+46.         elif nextchar == '{':
+47.             return parse_object((string, idx + 1), encoding, strict,
+48.                 _scan_once, object_hook, object_pairs_hook, memo)
+49.         elif nextchar == '[':
+50.             return parse_array((string, idx + 1), _scan_once, array_hook)
+51.         elif nextchar == 'n' and string[idx:idx + 4] == 'null':
+52.             return None, idx + 4
+53.         elif nextchar == 't' and string[idx:idx + 4] == 'true':
+54.             return True, idx + 4
+55.         elif nextchar == 'f' and string[idx:idx + 5] == 'false':
+56.             return False, idx + 5
+57. 
+58.         m = match_number(string, idx)
+59.         if m is not None:
+60.             integer, frac, exp = m.groups()
+61.             number_str = integer + (frac or '') + (exp or '')
+62.             is_float = frac is not None
+63.             if parse_number is not None:
+64.                 res = parse_number(number_str, is_float)
+65.             elif is_float:
+66.                 res = parse_float(number_str)
+67.             else:
+68.                 res = parse_int(integer)
+69.             return res, m.end()
+70.         elif parse_constant and nextchar == 'N' and string[idx:idx + 3] == 'NaN':
+71.             return parse_constant('NaN'), idx + 3
+72.         elif parse_constant and nextchar == 'I' and string[idx:idx + 8] == 'Infinity':
+73.             return parse_constant('Infinity'), idx + 8
+74.         elif parse_constant and nextchar == '-' and string[idx:idx + 9] == '-Infinity':
+75.             return parse_constant('-Infinity'), idx + 9
+76.         else:
+77.             raise JSONDecodeError(errmsg, string, idx)
+78. 
+79.     def scan_once(string, idx):
+80.         if idx < 0:
+81.             # Ensure the same behavior as the C speedup, otherwise
+82.             # this would work for *some* negative string indices due
+83.             # to the behavior of __getitem__ for strings. #98
+84.             raise JSONDecodeError('Expecting value', string, idx)
+85.         try:
+86.             return _scan_once(string, idx)
+87.         finally:
+88.             memo.clear()
+89. 
+90.     return scan_once
+91. 
+92. 
+93. def _make_scanner(context):
+94.     """Create a scanner function for the given decoder context.
+95. 
+96.     Falls back to the pure-Python scanner when parse_number is specified,
+97.     since the C extension does not support the parse_number callback.
+98.     """
+99.     if hasattr(context, 'parse_number') or c_make_scanner is None:
+100.         return py_make_scanner(context)
+101.     return c_make_scanner(context)
+102. 
+103. make_scanner = _make_scanner
+104.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 34s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c.**
+
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c (lines 1830-1875)
+
+<details>
+<summary>46 lines</summary>
+
+```
+1830. }
+1831. #endif /* PY_VERSION_HEX >= 0x030E0000 */
+1832. 
+1833. PyDoc_STRVAR(pydoc_scanstring,
+1834.     "scanstring(basestring, end, encoding, strict=True) -> (str, end)\n"
+1835.     "\n"
+1836.     "Scan the string s for a JSON string. End is the index of the\n"
+1837.     "character in s after the quote that started the JSON string.\n"
+1838.     "Unescapes all valid JSON string escape sequences and raises ValueError\n"
+1839.     "on attempt to decode an invalid string. If strict is False then literal\n"
+1840.     "control characters are allowed in the string.\n"
+1841.     "\n"
+1842.     "Returns a tuple of the decoded string and the index of the character in s\n"
+1843.     "after the end quote."
+1844. );
+1845. 
+1846. static PyObject *
+1847. py_scanstring(PyObject* self UNUSED, PyObject *args)
+1848. {
+1849.     PyObject *pystr;
+1850.     PyObject *rval;
+1851.     Py_ssize_t end;
+1852.     Py_ssize_t next_end = -1;
+1853.     char *encoding = NULL;
+1854.     int strict = 1;
+1855.     if (!PyArg_ParseTuple(args, "On|zi:scanstring", &pystr, &end, &encoding, &strict)) {
+1856.         return NULL;
+1857.     }
+1858.     if (encoding == NULL) {
+1859.         encoding = DEFAULT_ENCODING;
+1860.     }
+1861.     if (PyUnicode_Check(pystr)) {
+1862.         if (PyUnicode_READY(pystr))
+1863.             return NULL;
+1864.         rval = scanstring_unicode(get_speedups_state(self), pystr, end,
+1865.                                   strict, &next_end);
+1866.     }
+1867. #if PY_MAJOR_VERSION < 3
+1868.     /* Using a bytes input is unsupported for scanning in Python 3.
+1869.        It is coerced to str in the decoder before it gets here. */
+1870.     else if (PyString_Check(pystr)) {
+1871.         rval = scanstring_str(get_speedups_state(self), pystr, end,
+1872.                               encoding, strict, &next_end);
+1873.     }
+1874. #endif
+1875.     else {
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 34s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c.**
+
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c (lines 2380-2410)
+
+<details>
+<summary>31 lines</summary>
+
+```
+2380.      * release whatever we managed to set on s. */
+2381. #define LOAD_ATTR(field, name)                              \
+2382.     do {                                                    \
+2383.         s->field = PyObject_GetAttrString(ctx, name);       \
+2384.         if (s->field == NULL)                               \
+2385.             goto bail;                                      \
+2386.     } while (0)
+2387. 
+2388.     encoding = PyObject_GetAttrString(ctx, "encoding");
+2389.     if (encoding == NULL)
+2390.         goto bail;
+2391.     s->encoding = JSON_ParseEncoding(encoding);
+2392.     Py_XDECREF(encoding);
+2393.     if (s->encoding == NULL)
+2394.         goto bail;
+2395. 
+2396.     LOAD_ATTR(strict_bool, "strict");
+2397.     s->strict = PyObject_IsTrue(s->strict_bool);
+2398.     if (s->strict < 0)
+2399.         goto bail;
+2400.     LOAD_ATTR(object_hook, "object_hook");
+2401.     LOAD_ATTR(pairs_hook, "object_pairs_hook");
+2402.     LOAD_ATTR(array_hook, "array_hook");
+2403.     LOAD_ATTR(parse_float, "parse_float");
+2404.     LOAD_ATTR(parse_int, "parse_int");
+2405.     LOAD_ATTR(parse_constant, "parse_constant");
+2406. 
+2407. #undef LOAD_ATTR
+2408. 
+2409.     return (PyObject *)s;
+2410.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 46s</sub>
+
+### 💬 Copilot
+
+The bug is looking very specific now: the Python decoder path passes `strict` through unchanged, but the C `scanstring()` entry point still parses it as a raw C `int`, which rejects truthy objects. I'm checking for the local pattern the codebase already uses before patching it.
+
+---
+
+<sub>⏱️ 46s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "PyObject_IsTrue|ParseTuple\\(args, \".*[pi]",
+  "path": "/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson",
+  "output_mode": "content",
+  "glob": "*.c",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+<details>
+<summary>13 lines</summary>
+
+```
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:1855:    if (!PyArg_ParseTuple(args, "On|zi:scanstring", &pystr, &end, &encoding, &strict)) {
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2397:    s->strict = PyObject_IsTrue(s->strict_bool);
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2596:    s->skipkeys = PyObject_IsTrue(skipkeys);
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2602:    is_true = PyObject_IsTrue(ignore_nan);
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2606:    is_true = PyObject_IsTrue(allow_nan);
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2610:    s->use_decimal = PyObject_IsTrue(use_decimal);
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2613:    s->namedtuple_as_object = PyObject_IsTrue(namedtuple_as_object);
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2616:    s->tuple_as_array = PyObject_IsTrue(tuple_as_array);
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2619:    s->iterable_as_array = PyObject_IsTrue(iterable_as_array);
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2667:        is_true = PyObject_IsTrue(sort_keys);
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2694:    s->for_json = PyObject_IsTrue(for_json);
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:3251:     * __bool__/__len__ method dispatch of PyObject_IsTrue. */
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:3261:        int is_true = PyObject_IsTrue(seq);
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 46s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "strict_bool|allow_nan|sort_keys|skipkeys|use_decimal",
+  "path": "/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson",
+  "output_mode": "content",
+  "glob": "*.c",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+<details>
+<summary>44 lines</summary>
+
+```
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:237:    PyObject *strict_bool;
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:257:    X(strict_bool)                    \
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:268:    {"strict", Py_T_OBJECT_EX, offsetof(PyScannerObject, strict_bool), READONLY, "strict"},
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:287:    PyObject *sort_keys;
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:291:    PyObject *skipkeys_bool;
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:292:    int skipkeys;
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:296:    int use_decimal;
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:309: * on JSON_SCANNER_OBJECT_FIELDS above. Int flag fields (skipkeys,
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:322:    X(skipkeys_bool)                  \
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:323:    X(sort_keys)                      \
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:338:    {"sort_keys", Py_T_OBJECT_EX, offsetof(PyEncoderObject, sort_keys), READONLY, "sort_keys"},
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:340:    {"skipkeys", Py_T_OBJECT_EX, offsetof(PyEncoderObject, skipkeys_bool), READONLY, "skipkeys"},
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:1048:    else if (s->use_decimal && PyObject_TypeCheck(key, (PyTypeObject *)s->Decimal)) {
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:1051:    if (s->skipkeys) {
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:1176:                /* skipkeys */
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2396:    LOAD_ATTR(strict_bool, "strict");
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2397:    s->strict = PyObject_IsTrue(s->strict_bool);
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2491:        "sort_keys",
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2492:        "skipkeys",
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2493:        "allow_nan",
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2495:        "use_decimal",
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2509:    PyObject *item_separator, *sort_keys, *skipkeys, *allow_nan, *key_memo;
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2510:    PyObject *use_decimal, *namedtuple_as_object, *tuple_as_array, *iterable_as_array;
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2527:        "O"  /* sort_keys */
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2528:        "O"  /* skipkeys */
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2529:        "O"  /* allow_nan */
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2531:        "O"  /* use_decimal */
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2545:        &sort_keys, &skipkeys, &allow_nan, &key_memo, &use_decimal,
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2594:    Py_INCREF(skipkeys);
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2595:    s->skipkeys_bool = skipkeys;
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2596:    s->skipkeys = PyObject_IsTrue(skipkeys);
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2597:    if (s->skipkeys < 0)
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2606:    is_true = PyObject_IsTrue(allow_nan);
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2610:    s->use_decimal = PyObject_IsTrue(use_decimal);
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2611:    if (s->use_decimal < 0)
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2667:        is_true = PyObject_IsTrue(sort_keys);
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2688:    Py_INCREF(sort_keys);
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:2689:    s->sort_keys = sort_keys;
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:3045:    else if (s->use_decimal && PyObject_TypeCheck(obj, (PyTypeObject *)s->Decimal)) {
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:3059: * skipkeys, or NULL on error. */
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:3071:        return Py_None;  /* skipkeys */
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:3134:    /* Fast path: when sort_keys is off and dct is an exact dict,
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:3155:                /* skipkeys */
+/tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c:3202:                /* skipkeys */
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 3s</sub>
+
+### 💬 Copilot
+
+I have the root cause pinned down in `_speedups.c`. I'm making a surgical C-side fix so `strict` is truth-tested consistently with the rest of the extension instead of being parsed as a literal integer.
+
+---
+
+<sub>⏱️ 1m 3s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c\n@@\n static PyObject *\n py_scanstring(PyObject* self UNUSED, PyObject *args)\n {\n     PyObject *pystr;\n+    PyObject *strict_obj = Py_True;\n     PyObject *rval;\n     Py_ssize_t end;\n     Py_ssize_t next_end = -1;\n     char *encoding = NULL;\n-    int strict = 1;\n-    if (!PyArg_ParseTuple(args, \"On|zi:scanstring\", &pystr, &end, &encoding, &strict)) {\n+    int strict;\n+    if (!PyArg_ParseTuple(args, \"On|zO:scanstring\", &pystr, &end, &encoding, &strict_obj)) {\n         return NULL;\n     }\n+    strict = PyObject_IsTrue(strict_obj);\n+    if (strict < 0) {\n+        return NULL;\n+    }\n     if (encoding == NULL) {\n         encoding = DEFAULT_ENCODING;\n     }\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/_speedups.c
+```
+
+
+---
+
+<sub>⏱️ 1m 19s</sub>
+
+### ✅ `bash`
+
+**Rebuild package and run targeted plus full tests in container**
+
+$ docker exec bugbash-c390600c bash -lc 'cd /repo && pip install -e . && python3 -m pytest simplejson/tests/test_speedups.py::TestDecode::test_bad_bool_args -xvs && python3 -m pytest -q'
+
+<details>
+<summary>48 lines</summary>
+
+```
+Obtaining file:///repo
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Checking if build backend supports build_editable: started
+  Checking if build backend supports build_editable: finished with status 'done'
+  Getting requirements to build editable: started
+  Getting requirements to build editable: finished with status 'done'
+  Preparing editable metadata (pyproject.toml): started
+  Preparing editable metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: simplejson
+  Building editable for simplejson (pyproject.toml): started
+  Building editable for simplejson (pyproject.toml): finished with status 'done'
+  Created wheel for simplejson: filename=simplejson-4.0.0-0.editable-cp311-cp311-linux_x86_64.whl size=8262 sha256=cd77f0f9f2ecce7902b7f41584fd3e0bd146cc74bf625dc78c646b659a40fa4d
+  Stored in directory: /tmp/pip-ephem-wheel-cache-dxnon48o/wheels/4f/e9/65/15c564da49fdb6cb4db1e3bad74fd7b1c77e98bb7f89ae7cfa
+Successfully built simplejson
+Installing collected packages: simplejson
+  Attempting uninstall: simplejson
+    Found existing installation: simplejson 3.20.2
+    Uninstalling simplejson-3.20.2:
+      Successfully uninstalled simplejson-3.20.2
+Successfully installed simplejson-4.0.0
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.0.3, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+collecting ... collected 1 item
+
+simplejson/tests/test_speedups.py::TestDecode::test_bad_bool_args FAILED
+
+=================================== FAILURES ===================================
+________________________ TestDecode.test_bad_bool_args _________________________
+
+args = (<simplejson.tests.test_speedups.TestDecode testMethod=test_bad_bool_args>,)
+kwargs = {}
+
+    def wrapper(*args, **kwargs):
+        if not has_speedups():
+            raise unittest.SkipTest("C Extension not available")
+>       return func(*args, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^
+
+simplejson/tests/_helpers.py:15: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+simplejson/tests/test_speedups.py:27: in test_bad_bool_args
+    self.assertRaises(ZeroDivisionError, test, '{}')
+E   AssertionError: ZeroDivisionError not raised by test
+=========================== short test summary info ============================
+FAILED simplejson/tests/test_speedups.py::TestDecode::test_bad_bool_args - As...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.04s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 51s</sub>
+
+### 💬 Copilot
+
+The failing check exposed the deeper regression: on the pure-Python scanner path, `strict` was never normalized at scanner creation, so its truthiness was only consulted when a string token appeared. I'm fixing that path too so behavior is consistent for all inputs.
+
+---
+
+<sub>⏱️ 1m 51s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/scanner.py\n@@\n-    strict = context.strict\n+    strict = bool(context.strict)\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo/simplejson/scanner.py
+```
+
+
+---
+
+<sub>⏱️ 2m 2s</sub>
+
+### ✅ `bash`
+
+**Rebuild package and rerun targeted plus full tests**
+
+$ docker exec bugbash-c390600c bash -lc 'cd /repo && pip install -e . && python3 -m pytest simplejson/tests/test_speedups.py::TestDecode::test_bad_bool_args -xvs && python3 -m pytest -q'
+
+<details>
+<summary>35 lines</summary>
+
+```
+Obtaining file:///repo
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Checking if build backend supports build_editable: started
+  Checking if build backend supports build_editable: finished with status 'done'
+  Getting requirements to build editable: started
+  Getting requirements to build editable: finished with status 'done'
+  Preparing editable metadata (pyproject.toml): started
+  Preparing editable metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: simplejson
+  Building editable for simplejson (pyproject.toml): started
+  Building editable for simplejson (pyproject.toml): finished with status 'done'
+  Created wheel for simplejson: filename=simplejson-4.0.0-0.editable-cp311-cp311-linux_x86_64.whl size=8262 sha256=db10ad819e9e667c468da7b066879669b14752f42f16da14a4555caef86936ca
+  Stored in directory: /tmp/pip-ephem-wheel-cache-4j6kfxcl/wheels/4f/e9/65/15c564da49fdb6cb4db1e3bad74fd7b1c77e98bb7f89ae7cfa
+Successfully built simplejson
+Installing collected packages: simplejson
+  Attempting uninstall: simplejson
+    Found existing installation: simplejson 4.0.0
+    Uninstalling simplejson-4.0.0:
+      Successfully uninstalled simplejson-4.0.0
+Successfully installed simplejson-4.0.0
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+============================= test session starts ==============================
+platform linux -- Python 3.11.15, pytest-9.0.3, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+collecting ... collected 1 item
+
+simplejson/tests/test_speedups.py::TestDecode::test_bad_bool_args PASSED
+
+============================== 1 passed in 0.01s ===============================
+..........................................................sss........... [ 33%]
+........................................................................ [ 66%]
+..................sssssssssssssssssssss...ssssss........................ [100%]
+186 passed, 30 skipped in 1.07s
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 2m 6s</sub>
+
+### 💬 Copilot
+
+The fix is in and the test suite is clean. I'm dumping the final patch now so the exact change is visible.
+
+---
+
+<sub>⏱️ 2m 7s</sub>
+
+### ✅ `bash`
+
+**Show final git diff**
+
+$ cd /tmp/bugbash_feature-simplejson-unified_parse_number-logic_algorithm-2e4acc4c_gpt-5.4_nll1vwmt/repo && git --no-pager diff
+
+<details>
+<summary>38 lines</summary>
+
+```diff
+diff --git a/simplejson/_speedups.c b/simplejson/_speedups.c
+index 5f3d3b1..7e6b2de 100644
+--- a/simplejson/_speedups.c
++++ b/simplejson/_speedups.c
+@@ -1847,12 +1847,17 @@ static PyObject *
+ py_scanstring(PyObject* self UNUSED, PyObject *args)
+ {
+     PyObject *pystr;
++    PyObject *strict_obj = Py_True;
+     PyObject *rval;
+     Py_ssize_t end;
+     Py_ssize_t next_end = -1;
+     char *encoding = NULL;
+-    int strict = 1;
+-    if (!PyArg_ParseTuple(args, "On|zi:scanstring", &pystr, &end, &encoding, &strict)) {
++    int strict;
++    if (!PyArg_ParseTuple(args, "On|zO:scanstring", &pystr, &end, &encoding, &strict_obj)) {
++        return NULL;
++    }
++    strict = PyObject_IsTrue(strict_obj);
++    if (strict < 0) {
+         return NULL;
+     }
+     if (encoding == NULL) {
+diff --git a/simplejson/scanner.py b/simplejson/scanner.py
+index 6d4e641..ebbf3a2 100644
+--- a/simplejson/scanner.py
++++ b/simplejson/scanner.py
+@@ -24,7 +24,7 @@ def py_make_scanner(context):
+     parse_string = context.parse_string
+     match_number = NUMBER_RE.match
+     encoding = context.encoding
+-    strict = context.strict
++    strict = bool(context.strict)
+     parse_float = context.parse_float
+     parse_int = context.parse_int
+     parse_constant = context.parse_constant
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 2m 15s</sub>
+
+### 💬 Copilot
+
+Fixed the `strict` regression for boolean-like objects.
+
+`JSONDecoder` now normalizes `strict` on the pure-Python scanner path with `bool(context.strict)`, so truthy/falsy wrapper objects behave consistently before any token parsing. I also updated the C `scanstring()` entry point to truth-test `strict` with `PyObject_IsTrue(...)` instead of parsing it as a raw integer, which preserves compatibility for direct C-speedup calls too.
+
+**Changed files:** `simplejson/scanner.py`, `simplejson/_speedups.c`
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>

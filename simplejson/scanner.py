@@ -24,7 +24,7 @@ def py_make_scanner(context):
     parse_string = context.parse_string
     match_number = NUMBER_RE.match
     encoding = context.encoding
-    strict = context.strict
+    strict = bool(context.strict)
     parse_float = context.parse_float
     parse_int = context.parse_int
     parse_constant = context.parse_constant

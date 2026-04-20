@@ -1847,12 +1847,17 @@ static PyObject *
 py_scanstring(PyObject* self UNUSED, PyObject *args)
 {
     PyObject *pystr;
+    PyObject *strict_obj = Py_True;
     PyObject *rval;
     Py_ssize_t end;
     Py_ssize_t next_end = -1;
     char *encoding = NULL;
-    int strict = 1;
-    if (!PyArg_ParseTuple(args, "On|zi:scanstring", &pystr, &end, &encoding, &strict)) {
+    int strict;
+    if (!PyArg_ParseTuple(args, "On|zO:scanstring", &pystr, &end, &encoding, &strict_obj)) {
+        return NULL;
+    }
+    strict = PyObject_IsTrue(strict_obj);
+    if (strict < 0) {
         return NULL;
     }
     if (encoding == NULL) {
