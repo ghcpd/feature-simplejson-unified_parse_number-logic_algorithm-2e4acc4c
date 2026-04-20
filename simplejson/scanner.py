@@ -24,7 +24,7 @@ def py_make_scanner(context):
     parse_string = context.parse_string
     match_number = NUMBER_RE.match
     encoding = context.encoding
-    strict = context.strict
+    strict = bool(context.strict)
     parse_float = context.parse_float
     parse_int = context.parse_int
     parse_constant = context.parse_constant
@@ -96,7 +96,7 @@ def _make_scanner(context):
     Falls back to the pure-Python scanner when parse_number is specified,
     since the C extension does not support the parse_number callback.
     """
-    if hasattr(context, 'parse_number') or c_make_scanner is None:
+    if getattr(context, 'parse_number', None) is not None or c_make_scanner is None:
         return py_make_scanner(context)
     return c_make_scanner(context)
 
