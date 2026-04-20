@@ -96,7 +96,7 @@ def _make_scanner(context):
     Falls back to the pure-Python scanner when parse_number is specified,
     since the C extension does not support the parse_number callback.
     """
-    if hasattr(context, 'parse_number') or c_make_scanner is None:
+    if context.parse_number is not None or c_make_scanner is None:
         return py_make_scanner(context)
     return c_make_scanner(context)
 
